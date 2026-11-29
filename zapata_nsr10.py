@@ -147,7 +147,7 @@ def presion_biaxial(P: float, Mx: float, My: float, B: float, L: float,
     dy = abs(My) * (L / 2) / (B * L ** 3 / 12)
     esq = {"σ1 (+,+)": q + dx + dy, "σ2 (-,-)": q - dx - dy,
            "σ3 (-,+)": q - dx + dy, "σ4 (+,-)": q + dx - dy}
-    return dict(P_star=Ps, q=q, d_sx=dx, d_sy=dy, esquinas=esq,
+    return dict(P_star=Ps, q=q, d_sx=dx, d_sy=dy, esquinas=esq, rombo=(dx + dy) / q,
                 s_max=max(esq.values()), s_min=min(esq.values()),
                 tension=min(esq.values()) < 0)
 
@@ -372,12 +372,14 @@ def calcular(en: Entrada) -> Dict:
         dL, dB = _desp(Bx, Lx)
         return [Comb(c.nombre, c.P, abs(c.M) + c.P * dL, abs(c.Mb) + c.P * dB) for c in cs]
 
+    es_esq = (col.ras_L and col.ras_B) or (col.desp_L > 0 and col.desp_B > 0)   # esquinera: siempre biaxial
+
     def _serv(Bx, Lx):
         cs = _eff(en.serv, Bx, Lx)
         pr = [presion(c, Bx, Lx, en.factor_peso) for c in cs]
         bx = ([dict(nombre=c.nombre, **presion_biaxial(c.P, c.Mb, c.M, Bx, Lx, en.factor_peso))
-               for c in cs] if any(abs(c.Mb) > 1e-12 for c in cs) else [])
-        ok_u = all(x.s_max <= en.sigma_adm + 1e-9 and not x.parcial for x in pr)
+               for c in cs] if (es_esq or any(abs(c.Mb) > 1e-12 for c in cs)) else [])
+        ok_u = True if es_esq else all(x.s_max <= en.sigma_adm + 1e-9 and not x.parcial for x in pr)
         ok_b = all(b["s_max"] <= en.sigma_adm + 1e-9 and not b["tension"] for b in bx)
         return cs, pr, bx, ok_u, ok_b
 
@@ -505,20 +507,23 @@ def memoria(r: Dict, titulo: str = "ZAPATA") -> str:
         w(f" * Presiones con M total = |M| + P·e_c (e_c = {en.col.desp_L:.3f} m en L"
           + (f", {en.col.desp_B:.3f} m en B" if en.col.desp_B > 0 else "") + "); sin viga de amarre")
 
-    w("\n1. PRESIONES DE SERVICIO (P* = %.2f P)   σadm = %.1f kPa" % (en.factor_peso, en.sigma_adm))
-    w(f"{'Comb':<6}{'P*':>9}{'e':>8}{'L/6':>7}{'σmax':>9}{'σmin':>9}   e<=L/6   σmax<=σadm")
-    for p in r["serv"]:
-        w(f"{p.nombre:<6}{p.P:>9.2f}{p.e:>8.3f}{L/6:>7.3f}{p.s_max:>9.2f}{p.s_min:>9.2f}"
-          f"   {'OK' if not p.parcial else 'NO':<8} {'OK' if p.s_max <= en.sigma_adm + 1e-9 else 'NO'}")
-    w(f"   -> {_ck(r['ok_serv'])}")
+    esq = geo["tipo"] == "esquinera"
+    if not esq:
+        w("\n1. PRESIONES DE SERVICIO (P* = %.2f P)   σadm = %.1f kPa" % (en.factor_peso, en.sigma_adm))
+        w(f"{'Comb':<6}{'P*':>9}{'e':>8}{'L/6':>7}{'σmax':>9}{'σmin':>9}   e<=L/6   σmax<=σadm")
+        for p in r["serv"]:
+            w(f"{p.nombre:<6}{p.P:>9.2f}{p.e:>8.3f}{L/6:>7.3f}{p.s_max:>9.2f}{p.s_min:>9.2f}"
+              f"   {'OK' if not p.parcial else 'NO':<8} {'OK' if p.s_max <= en.sigma_adm + 1e-9 else 'NO'}")
+        w(f"   -> {_ck(r['ok_serv'])}")
 
     if r["hay_biax"]:
-        w("\n1b. PRESIONES BIAXIALES EN LAS 4 ESQUINAS (servicio)   σ = P*/(BL) ± Mb·(B/2)/(L·B³/12) ± M·(L/2)/(B·L³/12)")
-        w(f"{'Comb':<6}{'σ1':>9}{'σ2':>9}{'σ3':>9}{'σ4':>9}{'σmax':>9}{'σmin':>9}   σmax<=σadm  sin tensión")
+        w(("\n1. PRESIONES DE SERVICIO, ESQUINERA (4 esquinas)" if esq else "\n1b. PRESIONES BIAXIALES EN LAS 4 ESQUINAS (servicio)")
+          + f"   σadm = {en.sigma_adm:.1f} kPa\n    σ = P*/(BL) ± Mb·(B/2)/(L·B³/12) ± M·(L/2)/(B·L³/12)")
+        w(f"{'Comb':<6}{'σ1':>9}{'σ2':>9}{'σ3':>9}{'σ4':>9}{'σmax':>9}{'σmin':>9}  6eB/B+6eL/L  σmax<=σadm  sin tensión")
         for b in r["biax"]:
             e4 = list(b["esquinas"].values())
             w(f"{b['nombre']:<6}{e4[0]:>9.2f}{e4[1]:>9.2f}{e4[2]:>9.2f}{e4[3]:>9.2f}{b['s_max']:>9.2f}"
-              f"{b['s_min']:>9.2f}   {'OK' if b['s_max'] <= en.sigma_adm + 1e-9 else 'NO':<11} "
+              f"{b['s_min']:>9.2f}  {b['rombo']:>11.3f}   {'OK' if b['s_max'] <= en.sigma_adm + 1e-9 else 'NO':<11} "
               f"{'OK' if not b['tension'] else 'NO'}")
         w(f"   -> {_ck(r['ok_biax'])}")
 

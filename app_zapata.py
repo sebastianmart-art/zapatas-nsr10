@@ -241,22 +241,25 @@ if "res" in st.session_state and st.session_state["res"][0] == K:
             for f in inf.tabla_verificaciones(r)])
         st.dataframe(tv, hide_index=True, use_container_width=True)
     with tabs[2]:
-        st.subheader("Servicio")
-        st.dataframe(pd.DataFrame([{
-            "Comb": p.nombre, "P* [kN]": round(p.P, 2), "e [m]": round(p.e, 3),
-            "σmax [kPa]": round(p.s_max, 2), "σmin [kPa]": round(p.s_min, 2),
-            "e ≤ L/6": "Sí" if not p.parcial else "No",
-            "σmax ≤ σadm": "Sí" if p.s_max <= sadm + 1e-9 else "No"} for p in r["serv"]]),
-            hide_index=True, use_container_width=True)
+        esq_ = r["geo"]["tipo"] == "esquinera"
+        st.subheader("Servicio" if not esq_ else "Servicio (esquinera: presiones en las 4 esquinas)")
+        if not esq_:
+            st.dataframe(pd.DataFrame([{
+                "Comb": p.nombre, "P* [kN]": round(p.P, 2), "e [m]": round(p.e, 3),
+                "σmax [kPa]": round(p.s_max, 2), "σmin [kPa]": round(p.s_min, 2),
+                "e ≤ L/6": "Sí" if not p.parcial else "No",
+                "σmax ≤ σadm": "Sí" if p.s_max <= sadm + 1e-9 else "No"} for p in r["serv"]]),
+                hide_index=True, use_container_width=True)
         if r["hay_biax"]:
-            st.subheader("Presiones biaxiales en las 4 esquinas (servicio)")
+            if not esq_:
+                st.subheader("Presiones biaxiales en las 4 esquinas (servicio)")
             filas = []
             for b in r["biax"]:
                 e4 = list(b["esquinas"].values())
                 filas.append({"Comb": b["nombre"], "σ1": round(e4[0], 2), "σ2": round(e4[1], 2),
                               "σ3": round(e4[2], 2), "σ4": round(e4[3], 2),
                               "σmax [kPa]": round(b["s_max"], 2), "σmin [kPa]": round(b["s_min"], 2),
-                              "σmax ≤ σadm": "Sí" if b["s_max"] <= sadm + 1e-9 else "No",
+                              "6eB/B+6eL/L": round(b["rombo"], 3), "σmax ≤ σadm": "Sí" if b["s_max"] <= sadm + 1e-9 else "No",
                               "Sin tensión": "Sí" if not b["tension"] else "No"})
             st.dataframe(pd.DataFrame(filas), hide_index=True, use_container_width=True)
         st.subheader("Últimas y demandas por combinación")

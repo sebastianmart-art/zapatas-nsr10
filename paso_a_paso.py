@@ -100,6 +100,8 @@ def pasos(r: Dict) -> List[Dict]:
         rem,
         f"σmax = {ps.s_max:.1f} kPa frente a σadm = {en.sigma_adm:g} kPa; e = {ps.e:.3f} m frente a "
         f"L/6 = {L/6:.3f} m.", r["ok_serv"], "Se compara con la presión admisible, que es un dato")
+    if tipo == "esquinera":      # en la esquinera la presión es solo la biaxial (paso siguiente)
+        S.pop()
 
     # ------------------------------------------------------------------ 2b. presiones biaxiales
     if r["hay_biax"]:
@@ -112,7 +114,10 @@ def pasos(r: Dict) -> List[Dict]:
         if r["exc_on"] and en.col.desp_B > 0:
             extra = [rf"M_{{b,total}} = |M_b| + P\cdot e_{{cB}} = {abs(cb0.Mb):.2f} + {cb.P:.2f}\cdot "
                      rf"{en.col.desp_B:.3f} = {abs(cb.Mb):.2f}\ \text{{kN·m}}"]
-        add("Presiones biaxiales en las 4 esquinas (servicio)",
+        add("Presiones de servicio, esquinera (4 esquinas)" if tipo == "esquinera"
+            else "Presiones biaxiales en las 4 esquinas (servicio)",
+            ("La columna está al ras de DOS linderos: la resultante tiene excentricidad en L y en B, y la "
+             "presión de servicio se calcula directamente en las 4 esquinas. " if tipo == "esquinera" else "") +
             "Cuando hay momento en las dos direcciones, la presión es un plano que se calcula en cada "
             "esquina sumando a la presión media P*/(BL) los dos aportes de flexión. Se revisa que ninguna "
             "esquina supere σadm y que ninguna quede en tensión (σ < 0), porque el suelo no resiste "

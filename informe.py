@@ -43,9 +43,12 @@ def tabla_verificaciones(r: Dict) -> List[Dict]:
         return dict(nombre=nombre, demanda=dem, capacidad=cap, unidad=unidad, eta=eta,
                     ok=ok, ref=ref)
 
-    f = [
+    esq = r["geo"]["tipo"] == "esquinera"
+    f = [] if esq else [
         fila("Presión de contacto máx. (servicio)", s_max, en.sigma_adm, "kPa", "Presión admisible (dato)"),
         fila("Excentricidad máx. (servicio)", e_max, L / 6, "m", "e ≤ L/6 (tercio central)"),
+    ]
+    f += [
         fila("Punzonamiento", env["Vu_p"], pz["phiVc"], "kN", "C.11.11.2"),
         fila("Cortante 1 dirección, sentido L", env["Vu_L"], c0["phiVc_L"], "kN", "C.11.2"),
         fila("Cortante 1 dirección, sentido B", env["Vu_B"], c0["phiVc_B"], "kN", "C.11.2"),
@@ -61,10 +64,15 @@ def tabla_verificaciones(r: Dict) -> List[Dict]:
     ]
     if r["hay_biax"]:
         sb = max(b["s_max"] for b in r["biax"])
-        f.insert(2, fila("Presión biaxial máx. en las 4 esquinas (servicio)", sb, en.sigma_adm, "kPa",
+        k = 0 if esq else 2
+        f.insert(k, fila("Presión máx. en las 4 esquinas (servicio)", sb, en.sigma_adm, "kPa",
                          "Presión admisible (dato)"))
-        f.insert(3, fila("Presión biaxial mín. (sin tensión)", min(b["s_min"] for b in r["biax"]), 0.0,
-                         "kPa", "σmin ≥ 0", ">="))
+        if esq:
+            f.insert(k + 1, fila("Núcleo romboidal: 6eB/B + 6eL/L ≤ 1", max(b["rombo"] for b in r["biax"]),
+                                 1.0, "", "Sin tensión bajo la zapata"))
+        else:
+            f.insert(k + 1, fila("Presión biaxial mín. (sin tensión)", min(b["s_min"] for b in r["biax"]),
+                                 0.0, "kPa", "σmin ≥ 0", ">="))
     if not f_L["ok_s"]:
         f.append(dict(nombre="Separación de barras sentido L", demanda=f_L["s_ad"],
                       capacidad=f_L["s_max"], unidad="m", eta=f_L["s_ad"] / f_L["s_max"],
@@ -125,17 +133,24 @@ def diagnostico(r: Dict) -> List[Dict]:
         sug, sug_e = txt_v, txt_v
     det_exc = (f" (incluye P·e de la columna: e = {r['en'].col.desp_L:.3f} m desde el centroide en L)"
                if r["exc_on"] else "")
-    add("Presión de contacto (servicio)", smax <= en.sigma_adm + 1e-9,
-        f"σmax = {smax:.1f} kPa contra σadm = {en.sigma_adm:.0f} kPa{det_exc}.", sug)
-    add("Excentricidad (servicio)", emax <= L / 6 + 1e-9,
-        f"e máx = {emax:.3f} m contra L/6 = {L/6:.3f} m.", sug_e)
+    esq = r["geo"]["tipo"] == "esquinera"
+    if not esq:
+        add("Presión de contacto (servicio)", smax <= en.sigma_adm + 1e-9,
+            f"σmax = {smax:.1f} kPa contra σadm = {en.sigma_adm:.0f} kPa{det_exc}.", sug)
+        add("Excentricidad (servicio)", emax <= L / 6 + 1e-9,
+            f"e máx = {emax:.3f} m contra L/6 = {L/6:.3f} m.", sug_e)
 
     if r["hay_biax"]:
         sb = max(b["s_max"] for b in r["biax"])
         tb = min(b["s_min"] for b in r["biax"])
-        add("Presión biaxial (4 esquinas)", r["ok_biax"],
-            f"σmax = {sb:.1f} kPa (σadm = {en.sigma_adm:.0f} kPa); σmin = {tb:.1f} kPa.",
-            "Aumentar B y/o L hasta que σmax ≤ σadm en las 4 esquinas y ninguna esquina quede en tensión.")
+        rb = max(b["rombo"] for b in r["biax"])
+        txt_b = ("Aumentar B y/o L hasta que σmax ≤ σadm en las 4 esquinas y ninguna esquina quede en tensión."
+                 if not r["exc_on"] else
+                 "La columna en la esquina produce momentos P·e en L y en B que no se corrigen agrandando la "
+                 "zapata. Usa viga(s) de amarre que absorban P·e y marca esa opción en el programa.")
+        add("Presión en las 4 esquinas (servicio)" if esq else "Presión biaxial (4 esquinas)", r["ok_biax"],
+            f"σmax = {sb:.1f} kPa (σadm = {en.sigma_adm:.0f} kPa); σmin = {tb:.1f} kPa; "
+            f"6eB/B + 6eL/L = {rb:.2f} (debe ser ≤ 1){det_exc if esq else ''}.", txt_b)
 
     # --- cortante ---
     h_nec = None
