@@ -45,8 +45,6 @@ st.sidebar.title("Zapatas · NSR-10")
 nombre_ej = st.sidebar.selectbox("Ejercicio", list(EJEMPLOS))
 D = EJEMPLOS[nombre_ej]
 K = list(EJEMPLOS).index(nombre_ej)
-if D.get("nota"):
-    st.sidebar.info(D["nota"])
 
 
 def kk(nombre):               # llave distinta por ejemplo, para que los campos se reinicien
