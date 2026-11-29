@@ -16,48 +16,33 @@ st.set_page_config(page_title="Zapatas NSR-10", page_icon="🏗️", layout="wid
 # Ejemplos de clase (se cargan desde la barra lateral)
 # ----------------------------------------------------------------------------------
 EJEMPLOS = {
-    "Ejercicio 1 · diseño (medianera, columna al centro)": dict(
+    "Ejercicio 1 · medianera (columna al centro)": dict(
         modo=0, fc=21.0, fy=420.0, sadm=115.0, c_L=0.4, c_B=0.4, ubic=0, barra_col=5,
         serv=[("1", 350.70, -21.68), ("2", 333.10, -20.60), ("3", 316.30, -82.89),
               ("4", 360.00, -69.74), ("5", 204.10, 75.95)],
         ult=[("1", 448.9, 27.45), ("2", 400.8, 25.15), ("3", 457.9, 118.8), ("4", 303.6, 109.2)],
         B=2.25, L=2.25, h=0.45, rp=0.10, bL=4, nL=15, bB=4, nB=15),
-    "Ejercicio 2 · chequeo (medianera, columna al centro)": dict(
-        modo=1, fc=21.0, fy=420.0, sadm=150.0, c_L=0.3, c_B=0.4, ubic=0, barra_col=4,
-        serv=[("1", 330.0, 25.0), ("2", 150.0, 20.0), ("3", 200.0, 15.0), ("4", 220.0, 22.0),
-              ("5", 220.0, 30.0)],
-        ult=[("1", 400.0, 25.0), ("2", 350.0, 70.0), ("3", 380.0, 118.8), ("4", 303.6, 90.0)],
-        B=1.45, L=2.05, h=0.35, rp=0.09, bL=4, nL=8, bB=4, nB=11),
-    "Ejercicio 3 · chequeo (esquinera)": dict(
-        modo=1, fc=21.0, fy=420.0, sadm=150.0, c_L=0.3, c_B=0.4, ubic=2, barra_col=5,
-        serv=[("1", 140.0, 18.5), ("2", 110.0, 25.0)],
-        ult=[("1", 195.0, 25.0), ("2", 160.0, 45.0)],
-        B=1.70, L=2.00, h=0.45, rp=0.10, bL=4, nL=8, bB=4, nB=8, amarre=True),
-    "Ejercicio guía 2 · de borde (columna al ras de un lindero)": dict(
+    "Ejercicio 2 · de borde (columna al ras de un lindero)": dict(
         modo=1, fc=21.0, fy=420.0, sadm=1000.0, c_L=0.4, c_B=0.4, ubic=1, barra_col=5, fpeso=1.0,
         serv=[("Q", 600.0, 0.0)], ult=[("Qu", 840.0, 0.0)],
         B=2.50, L=2.00, h=0.45, rp=0.11, bL=5, nL=11, bB=5, nB=9, amarre=False,
         nota="Zapata de borde del PDF (Das §3.9): Q = 600 kN, e = 0.80 m, σmax = 800 kPa. "
              "Supuestos míos (el PDF no los da): f'c 21 MPa, fy 420 MPa, σadm 1000 kPa, Pu = 1.4Q = 840 kN, "
              "h y acero obtenidos por el programa."),
-    "Ejercicio guía 3 · esquinera (columna al ras de dos linderos)": dict(
+    "Ejercicio 3 · esquinera (columna al ras de dos linderos)": dict(
         modo=1, fc=21.0, fy=420.0, sadm=250.0, c_L=0.4, c_B=0.4, ubic=2, barra_col=5, fpeso=1.0,
         serv=[("Q", 900.0, 225.0, 180.0)], ult=[("Qu", 1260.0, 315.0)],
         B=3.00, L=3.00, h=0.80, rp=0.11, bL=6, nL=16, bB=6, nB=20, amarre=True,
         nota="Zapata esquinera del PDF (Das §3.9): Q = 900 kN, eB = 0.20 m, eL = 0.25 m "
              "(M = 225 kN·m en L, Mb = 180 kN·m en B), σmax = 190 kPa. Supuestos míos: f'c 21 MPa, fy 420 MPa, "
              "σadm 250 kPa, Pu = 1.4Q = 1260 kN, Mu = 315 kN·m, h y acero obtenidos por el programa."),
-    "Zapata nueva (datos de partida)": dict(
-        modo=0, fc=21.0, fy=420.0, sadm=150.0, c_L=0.4, c_B=0.4, ubic=0, barra_col=5,
-        serv=[("1", 500.0, 40.0)], ult=[("1", 650.0, 55.0)],
-        B=2.0, L=2.0, h=0.50, rp=0.10, bL=4, nL=10, bB=4, nB=10),
 }
 UBICACIONES = ["Medianera (columna al centro de la zapata)", "De borde (al ras de un lindero)",
                "Esquinera (al ras de dos linderos)"]
 BARRAS = [3, 4, 5, 6, 7, 8]
 
 st.sidebar.title("Zapatas · NSR-10")
-nombre_ej = st.sidebar.selectbox("Cargar ejemplo de clase", list(EJEMPLOS))
+nombre_ej = st.sidebar.selectbox("Ejercicio", list(EJEMPLOS))
 D = EJEMPLOS[nombre_ej]
 K = list(EJEMPLOS).index(nombre_ej)
 if D.get("nota"):
