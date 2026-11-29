@@ -79,8 +79,19 @@ def pasos(r: Dict) -> List[Dict]:
     exc_txt = ("Como la columna está desplazada del centroide una distancia e_c (al ras del lindero), su "
                "carga produce un momento adicional P·e_c y se usa M_total = |M| + P·e_c. Si una viga de "
                "amarre absorbe ese momento, se desactiva esta opción. " if r["exc_on"] else "")
-    add("Presiones de servicio (chequeo con σadm)",
-        exc_txt + "P* = f·P estima el peso de la zapata y del relleno. La excentricidad e = M/P* debe quedar en "
+    tipo = r["geo"]["tipo"]
+    titulo_serv = {"medianera": "Presiones de servicio, medianera (momento en una dirección)",
+                   "de borde": "Presiones de servicio, de borde (M + P·e de la columna)",
+                   "esquinera": "Presiones de servicio, esquinera (dirección L)"}[tipo]
+    intro = {"medianera": "La columna está en el centro de la zapata: la resultante solo se desplaza por el "
+                          "momento M. ",
+             "de borde": "La columna está al ras de UN lindero: además del momento M, la carga queda "
+                         "desplazada del centroide en la dirección L y produce P·e_c. ",
+             "esquinera": "La columna está al ras de DOS linderos: hay excentricidad en L y en B. En este paso "
+                          "se revisa la dirección L; la dirección B y las 4 esquinas se calculan en el paso "
+                          "siguiente. "}[tipo]
+    add(titulo_serv,
+        intro + exc_txt + "P* = f·P estima el peso de la zapata y del relleno. La excentricidad e = M/P* debe quedar en "
         "el tercio central (e ≤ L/6) para que no haya tensión bajo la zapata. Si e > L/6 hay contacto "
         "parcial: el suelo no resiste tensión, σmin = 0 y σmax = 2P*/(3cB) con c = L/2 − e. "
         f"Combinación más desfavorable: la {ps.nombre}.",
@@ -95,13 +106,23 @@ def pasos(r: Dict) -> List[Dict]:
         bm = max(r["biax"], key=lambda b: b["s_max"])
         cb = r["serv_c"][r["biax"].index(bm)]
         e4 = bm["esquinas"]
+        cb0 = en.serv[r["biax"].index(bm)]
+        eB_, eL_ = abs(cb.Mb) / bm["P_star"], abs(cb.M) / bm["P_star"]
+        extra = []
+        if r["exc_on"] and en.col.desp_B > 0:
+            extra = [rf"M_{{b,total}} = |M_b| + P\cdot e_{{cB}} = {abs(cb0.Mb):.2f} + {cb.P:.2f}\cdot "
+                     rf"{en.col.desp_B:.3f} = {abs(cb.Mb):.2f}\ \text{{kN·m}}"]
         add("Presiones biaxiales en las 4 esquinas (servicio)",
             "Cuando hay momento en las dos direcciones, la presión es un plano que se calcula en cada "
             "esquina sumando a la presión media P*/(BL) los dos aportes de flexión. Se revisa que ninguna "
             "esquina supere σadm y que ninguna quede en tensión (σ < 0), porque el suelo no resiste "
             f"tensión. Combinación más desfavorable: la {bm['nombre']}.",
-            [r"\sigma = \dfrac{P^*}{B\,L} \pm \dfrac{M_b\,(B/2)}{L\,B^3/12} \pm \dfrac{M\,(L/2)}{B\,L^3/12}"],
-            [rf"\dfrac{{P^*}}{{BL}} = \dfrac{{{bm['P_star']:.2f}}}{{{B:.2f}\cdot {L:.2f}}} = {bm['q']:.2f}\ \text{{kPa}}",
+            [r"\sigma = \dfrac{P^*}{B\,L} \pm \dfrac{M_b\,(B/2)}{L\,B^3/12} \pm \dfrac{M\,(L/2)}{B\,L^3/12}",
+             r"\dfrac{6e_B}{B} + \dfrac{6e_L}{L} \le 1 \quad \text{(núcleo romboidal: sin tensión)}"],
+            extra + [rf"e_B = {eB_:.3f}\ \text{{m}},\quad e_L = {eL_:.3f}\ \text{{m}}",
+             rf"\dfrac{{6\cdot {eB_:.3f}}}{{{B:.2f}}} + \dfrac{{6\cdot {eL_:.3f}}}{{{L:.2f}}} = "
+             rf"{6*eB_/B + 6*eL_/L:.3f}",
+             rf"\dfrac{{P^*}}{{BL}} = \dfrac{{{bm['P_star']:.2f}}}{{{B:.2f}\cdot {L:.2f}}} = {bm['q']:.2f}\ \text{{kPa}}",
              rf"\Delta\sigma_B = \dfrac{{{abs(cb.Mb):.2f}\cdot {B/2:.3f}}}{{{L:.2f}\cdot {B:.2f}^3/12}} = {bm['d_sx']:.2f}\ \text{{kPa}}",
              rf"\Delta\sigma_L = \dfrac{{{abs(cb.M):.2f}\cdot {L/2:.3f}}}{{{B:.2f}\cdot {L:.2f}^3/12}} = {bm['d_sy']:.2f}\ \text{{kPa}}",
              rf"\sigma_1={list(e4.values())[0]:.2f},\ \sigma_2={list(e4.values())[1]:.2f},\ "
