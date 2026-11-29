@@ -100,6 +100,46 @@ def pasos(r: Dict) -> List[Dict]:
         rem,
         f"σmax = {ps.s_max:.1f} kPa frente a σadm = {en.sigma_adm:g} kPa; e = {ps.e:.3f} m frente a "
         f"L/6 = {L/6:.3f} m.", r["ok_serv"], "Se compara con la presión admisible, que es un dato")
+    if tipo == "de borde":       # zapata de borde: fórmulas propias (casos A y B)
+        S.pop()
+        ec = en.col.desp_L
+        rb = []
+        if col.ras_L:
+            rb += [rf"e_c = \dfrac{{L}}{{2}} - \dfrac{{c_L}}{{2}} = \dfrac{{{L:.2f}}}{{2}} - "
+                   rf"\dfrac{{{col.c_L:.2f}}}{{2}} = {ec:.3f}\ \text{{m}}"]
+        rb += [rf"P^* = {en.factor_peso:.2f}\cdot {c.P:.2f} = {ps.P:.2f}\ \text{{kN}}"]
+        if r["exc_on"]:
+            rb += [rf"M_{{total}} = |M| + P\cdot e_c = {abs(c0.M):.2f} + {c.P:.2f}\cdot {ec:.3f} = "
+                   rf"{abs(c.M):.2f}\ \text{{kN·m}}"]
+        rb += [rf"e = \dfrac{{M_{{total}}}}{{P^*}} = \dfrac{{{abs(c.M):.2f}}}{{{ps.P:.2f}}} = {ps.e:.3f}\ \text{{m}}"
+               rf"\quad \text{{y}}\quad L/6 = {L/6:.3f}\ \text{{m}}"]
+        if ps.parcial:
+            rb += [rf"e = {ps.e:.3f} > L/6 \Rightarrow \text{{Caso B (contacto parcial)}}",
+                   rf"\text{{ancho en contacto}} = 3\left(\dfrac{{L}}{{2}} - e\right) = {ps.lc:.3f}\ \text{{m}}",
+                   rf"\sigma_{{max}} = \dfrac{{4P^*}}{{3B\,(L-2e)}} = \dfrac{{4\cdot {ps.P:.2f}}}"
+                   rf"{{3\cdot {B:.2f}\cdot ({L:.2f}-2\cdot {ps.e:.3f})}} = {ps.s_max:.2f}\ \text{{kPa}}",
+                   r"\sigma_{min} = 0"]
+        else:
+            rb += [rf"e = {ps.e:.3f} \le L/6 \Rightarrow \text{{Caso A (toda la base en compresión)}}",
+                   rf"\sigma_{{max}} = \dfrac{{{ps.P:.2f}}}{{{B:.2f}\cdot {L:.2f}}}\left(1+\dfrac{{6\cdot "
+                   rf"{ps.e:.3f}}}{{{L:.2f}}}\right) = {ps.s_max:.2f}\ \text{{kPa}}",
+                   rf"\sigma_{{min}} = \dfrac{{{ps.P:.2f}}}{{{B:.2f}\cdot {L:.2f}}}\left(1-\dfrac{{6\cdot "
+                   rf"{ps.e:.3f}}}{{{L:.2f}}}\right) = {ps.s_min:.2f}\ \text{{kPa}}"]
+        add("Presiones de servicio, de borde (casos A y B)",
+            "La columna está al ras de UN lindero, así que su carga queda a una distancia e_c del centroide "
+            "de la zapata (e_c = L/2 − c/2, donde L es el lado perpendicular al lindero; en el libro de Das "
+            "este lado se llama B). La excentricidad total se compara con el tercio central L/6: Caso A si "
+            "e ≤ L/6 (toda la base comprimida) y Caso B si e > L/6 (despegue parcial, σmin = 0). "
+            + ("Como no hay viga de amarre, se suma P·e_c al momento M. " if r["exc_on"] else
+               "Una viga de amarre absorbe P·e_c, por eso solo se usa el momento M. ")
+            + f"Combinación más desfavorable: la {ps.nombre}.",
+            [r"e_c = \dfrac{L}{2} - \dfrac{c_L}{2}", r"e = \dfrac{|M| + P\,e_c}{P^*}",
+             r"\text{Caso A } (e \le L/6):\ \sigma_{max,min} = \dfrac{P^*}{B\,L}\left(1 \pm \dfrac{6e}{L}\right)",
+             r"\text{Caso B } (e > L/6):\ \sigma_{max} = \dfrac{4P^*}{3B\,(L-2e)},\ \sigma_{min}=0,\ "
+             r"\text{ancho en contacto} = 3\left(\dfrac{L}{2}-e\right)"],
+            rb,
+            f"σmax = {ps.s_max:.1f} kPa frente a σadm = {en.sigma_adm:g} kPa; e = {ps.e:.3f} m frente a "
+            f"L/6 = {L/6:.3f} m.", r["ok_serv"], "Se compara con la presión admisible, que es un dato")
     if tipo == "esquinera":      # en la esquinera la presión es solo la biaxial (paso siguiente)
         S.pop()
 
@@ -138,6 +178,7 @@ def pasos(r: Dict) -> List[Dict]:
     # ------------------------------------------------------------------ 3. presiones últimas
     xu = max(dem, key=lambda x: x["s_max"])
     cu = r["ult_c"][dem.index(xu)]
+    cu0 = en.ult[dem.index(xu)]
     add("Presiones con cargas mayoradas",
         "Las cargas mayoradas Pu y Mu (ya combinadas según el Título B) producen las presiones que se "
         "aplican al concreto. Aquí no se multiplica por 1.1 ni se suma el peso de la cimentación: es "
@@ -145,8 +186,13 @@ def pasos(r: Dict) -> List[Dict]:
         f"crítica por resistencia (la {xu['nombre']}).",
         [r"e = \dfrac{|M_u|}{P_u}",
          r"\sigma_{u,max,min} = \dfrac{P_u}{B\,L}\left(1 \pm \dfrac{6e}{L}\right)"],
-        [rf"e = \dfrac{{{abs(cu.M):.2f}}}{{{cu.P:.2f}}} = {xu['e']:.3f}\ \text{{m}}",
-         rf"\sigma_{{u,max}} = {xu['s_max']:.2f}\ \text{{kPa}},\quad "
+        ([rf"M_{{u,total}} = |M_u| + P_u\cdot e_c = {abs(cu0.M):.2f} + {cu.P:.2f}\cdot {en.col.desp_L:.3f} = "
+          rf"{abs(cu.M):.2f}\ \text{{kN·m}}"] if (r["exc_on"] and tipo == "de borde") else []) +
+        [rf"e = \dfrac{{{abs(cu.M):.2f}}}{{{cu.P:.2f}}} = {xu['e']:.3f}\ \text{{m}}"] +
+        ([rf"e > L/6 \Rightarrow \sigma_{{u,max}} = \dfrac{{4P_u}}{{3B\,(L-2e)}} = "
+          rf"\dfrac{{4\cdot {cu.P:.1f}}}{{3\cdot {B:.2f}\cdot ({L:.2f}-2\cdot {xu['e']:.3f})}} = {xu['s_max']:.2f}\ \text{{kPa}}"]
+         if (tipo == "de borde" and xu["parcial"]) else []) +
+        [rf"\sigma_{{u,max}} = {xu['s_max']:.2f}\ \text{{kPa}},\quad "
          rf"\sigma_{{u,min}} = {xu['s_min']:.2f}\ \text{{kPa}}"],
         f"Pu = {xu['Pu']:.1f} kN, σu,max = {xu['s_max']:.1f} kPa, σu,min = {xu['s_min']:.1f} kPa.",
         None, "Título B (combinaciones)")
