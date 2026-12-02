@@ -221,7 +221,7 @@ if "res" in st.session_state and st.session_state["res"][0] == K:
     m5.metric("Refuerzo // B", f"{r['fl_B']['n']}#{r['fl_B']['barra']} @{r['fl_B']['s_ad']:.2f}")
 
     tabs = st.tabs(["Diagnóstico", "Verificaciones", "Presiones", "Paso a paso",
-                    "Memoria de cálculo", "Esquema", "Descargas"])
+                    "Memoria de cálculo", "Esquema", "Descargas", "Base normativa"])
     with tabs[0]:
         for d_ in inf.diagnostico(r):
             txt = f"**{d_['tema']}.** {d_['detalle']}"
@@ -310,6 +310,13 @@ if "res" in st.session_state and st.session_state["res"][0] == K:
                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         d3.download_button("📝 Memoria de cálculo (texto)", z.memoria(r, titulo),
                            file_name="memoria_zapata.txt", mime="text/plain")
+    with tabs[7]:
+        from normativa import base_normativa, LIMITACIONES
+        st.write("Numeral de NSR-10 (Título C) que sustenta cada verificación, con el valor usado en este cálculo.")
+        st.dataframe(pd.DataFrame([{"Verificación": f_["v"], "Numeral": f_["num"], "Criterio": f_["crit"],
+                                    "Valor usado": f_["usa"]} for f_ in base_normativa(r)]),
+                     hide_index=True, use_container_width=True)
+        st.warning("**Alcance NO cubierto por el programa**\n\n" + "\n".join("- " + t_ for t_ in LIMITACIONES))
 else:
     st.info("Revisa los datos y presiona **Calcular**.")
 

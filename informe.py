@@ -308,6 +308,19 @@ def exportar_excel(r: Dict, ruta: Optional[str] = None, titulo: str = "Zapata"):
     for j, w_ in enumerate([36, 12, 70, 60], 1):
         ws.column_dimensions[get_column_letter(j)].width = w_
 
+    from normativa import base_normativa, LIMITACIONES
+    ws = wb.create_sheet("Base normativa")
+    encabezado(ws, 1, ["Verificación", "Numeral NSR-10", "Criterio", "Valor usado"])
+    for i, f_ in enumerate(base_normativa(r), 2):
+        for j, k_ in enumerate(("v", "num", "crit", "usa"), 1):
+            ws.cell(row=i, column=j, value=f_[k_]).alignment = Alignment(wrap_text=True, vertical="top")
+    n0 = len(base_normativa(r)) + 3
+    ws.cell(row=n0, column=1, value="Alcance NO cubierto por el programa").font = Font(bold=True)
+    for k, t_ in enumerate(LIMITACIONES, 1):
+        ws.cell(row=n0 + k, column=1, value=t_)
+    for j, w_ in enumerate([38, 32, 80, 36], 1):
+        ws.column_dimensions[get_column_letter(j)].width = w_
+
     if ruta:
         wb.save(ruta)
         return ruta
@@ -479,6 +492,19 @@ def exportar_pdf(r: Dict, ruta: Optional[str] = None, titulo: str = "Zapata") ->
             txt += f"<br/><b>Sugerencia:</b> {T(d_['sugerencia'])}"
         el += [Paragraph(txt, est), Spacer(1, 4)]
 
+    from normativa import base_normativa, LIMITACIONES
+    el += [Paragraph(T("Base normativa (NSR-10, Título C)"), h2)]
+    bn = [[Paragraph(T(t), est_b) for t in ("Verificación", "Numeral", "Criterio", "Valor usado")]]
+    for f_ in base_normativa(r):
+        bn.append([Paragraph(T(f_["v"]), est), Paragraph(T(f_["num"]), est),
+                   Paragraph(T(f_["crit"]), est), Paragraph(T(f_["usa"]), est)])
+    bt = Table(bn, colWidths=[3.4 * cm, 3.2 * cm, 7 * cm, 3.4 * cm], repeatRows=1)
+    bt.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+                            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#CFD8E3")),
+                            ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    el += [bt, Spacer(1, 4), Paragraph(T("Alcance NO cubierto por el programa"), est_b)]
+    for t_ in LIMITACIONES:
+        el += [Paragraph(T("• " + t_), est)]
     el += [Paragraph(T("Esquema"), h2),
            Image(io.BytesIO(figura_planta(r)), width=12 * cm, height=12.4 * cm),
            Spacer(1, 6),

@@ -579,6 +579,9 @@ def memoria(r: Dict, titulo: str = "ZAPATA") -> str:
     w(f"A1={ap['A1']:.3f} m²  A2={ap['A2']:.3f} m²  √(A2/A1)≤2 -> {ap['factor']:.2f}  "
       f"φBn={ap['phiBn']:.0f} kN  Pu={ap['Pu']:.1f} kN  η={ap['eta']:.2f}  -> {_ck(ap['ok'])}")
 
+    from normativa import texto_normativa
+    w(texto_normativa(r))
+
     w("\n" + "-" * 78)
     w(f" RESULTADO GLOBAL: {'CUMPLE' if r['cumple'] else 'NO CUMPLE'}")
     w("-" * 78)
