@@ -43,7 +43,7 @@ def tabla_verificaciones(r: Dict) -> List[Dict]:
         return dict(nombre=nombre, demanda=dem, capacidad=cap, unidad=unidad, eta=eta,
                     ok=ok, ref=ref)
 
-    esq = r["geo"]["tipo"] == "esquinera"
+    esq = r["ubic"] == 2
     f = [] if esq else [
         fila("Presión de contacto máx. (servicio)", s_max, en.sigma_adm, "kPa", "Presión admisible (dato)"),
         fila("Excentricidad máx. (servicio)", e_max, L / 6, "m", "e ≤ L/6 (tercio central)"),
@@ -133,7 +133,7 @@ def diagnostico(r: Dict) -> List[Dict]:
         sug, sug_e = txt_v, txt_v
     det_exc = (f" (incluye P·e de la columna: e = {r['en'].col.desp_L:.3f} m desde el centroide en L)"
                if r["exc_on"] else "")
-    esq = r["geo"]["tipo"] == "esquinera"
+    esq = r["ubic"] == 2
     if not esq:
         add("Presión de contacto (servicio)", smax <= en.sigma_adm + 1e-9,
             f"σmax = {smax:.1f} kPa contra σadm = {en.sigma_adm:.0f} kPa{det_exc}.", sug)
@@ -160,7 +160,7 @@ def diagnostico(r: Dict) -> List[Dict]:
              "Aumentar h, f'c o las dimensiones de la zapata.")
     add("Punzonamiento", env["Vu_p"] <= pz["phiVc"] + 1e-9,
         f"Vu = {env['Vu_p']:.1f} kN contra φVc = {pz['phiVc']:.1f} kN "
-        f"(η = {env['Vu_p']/pz['phiVc']:.2f}, columna {r['geo']['tipo']}).", sug_h)
+        f"(η = {env['Vu_p']/pz['phiVc']:.2f}, columna {r['tipo_ub']}, perímetro crítico {r['geo']['tipo']}).", sug_h)
     c0 = r["dem"][0]
     add("Cortante en una dirección",
         env["Vu_L"] <= c0["phiVc_L"] + 1e-9 and env["Vu_B"] <= c0["phiVc_B"] + 1e-9,
@@ -233,7 +233,7 @@ def exportar_excel(r: Dict, ruta: Optional[str] = None, titulo: str = "Zapata"):
     ws["A2"] = f"Fecha: {date.today().isoformat()}"
     datos = [("f'c [MPa]", en.mat.fc), ("fy [MPa]", en.mat.fy), ("σadm [kPa]", en.sigma_adm),
              ("Columna c_L × c_B [m]", f"{en.col.c_L} × {en.col.c_B}"),
-             ("Tipo de columna", r["geo"]["tipo"]), ("B [m]", r["B"]), ("L [m]", r["L"]),
+             ("Tipo de columna", r["tipo_ub"]), ("B [m]", r["B"]), ("L [m]", r["L"]),
              ("h [m]", r["h"]), ("d [m]", r["d"]), ("r' [m]", r["r_p"]),
              ("Armado sentido L", f"{r['fl_L']['n']}#{r['fl_L']['barra']} @ {r['fl_L']['s_ad']:.2f} m"),
              ("Armado sentido B", f"{r['fl_B']['n']}#{r['fl_B']['barra']} @ {r['fl_B']['s_ad']:.2f} m")]
@@ -459,7 +459,7 @@ def exportar_pdf(r: Dict, ruta: Optional[str] = None, titulo: str = "Zapata") ->
 
     fL, fB = r["fl_L"], r["fl_B"]
     datos = [["f'c", f"{en.mat.fc} MPa", "fy", f"{en.mat.fy} MPa"],
-             ["Columna", f"{en.col.c_L} x {en.col.c_B} m ({r['geo']['tipo']})", "σadm", f"{en.sigma_adm:.0f} kPa"],
+             ["Columna", f"{en.col.c_L} x {en.col.c_B} m ({r['tipo_ub']})", "σadm", f"{en.sigma_adm:.0f} kPa"],
              ["B x L", f"{r['B']:.2f} x {r['L']:.2f} m", "h / d", f"{r['h']:.2f} / {r['d']:.2f} m"],
              ["Refuerzo // L", f"{fL['n']}#{fL['barra']} @ {fL['s_ad']:.2f} m", "Refuerzo // B",
               f"{fB['n']}#{fB['barra']} @ {fB['s_ad']:.2f} m"]]

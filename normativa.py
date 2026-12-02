@@ -20,7 +20,7 @@ def base_normativa(r: Dict) -> List[Dict]:
         dict(v="Punzonamiento", num="C.11.11.2.1 (ecs. C.11-31 a C.11-33)",
              crit="Vc = menor de: 0.17(1+2/β)λ√f'c·bo·d ; (αs·d/bo+2)·0.083λ√f'c·bo·d ; 0.33λ√f'c·bo·d. "
                   "αs = 40 interior, 30 borde, 20 esquina",
-             usa=f"columna {tipo}: αs = {a}, β = {geo['beta']:.2f}, λ = {m.lam}"),
+             usa=f"columna {r['tipo_ub']}; perímetro crítico tipo {tipo}: αs = {a}, β = {geo['beta']:.2f}, λ = {m.lam}"),
         dict(v="Sección crítica de cortante en zapatas", num="C.15.5.1 / C.15.5.2",
              crit="Cumple C.11.11; sección crítica medida desde la cara de la columna", usa="Vu a d de la cara"),
         dict(v="Cortante en una dirección", num="C.11.2.1.1 (ec. C.11-3)", crit="Vc = 0.17 λ √f'c · bw · d",

@@ -241,7 +241,7 @@ if "res" in st.session_state and st.session_state["res"][0] == K:
             for f in inf.tabla_verificaciones(r)])
         st.dataframe(tv, hide_index=True, use_container_width=True)
     with tabs[2]:
-        esq_ = r["geo"]["tipo"] == "esquinera"
+        esq_ = r["ubic"] == 2
         st.subheader("Servicio" if not esq_ else "Servicio (esquinera: presiones en las 4 esquinas)")
         if not esq_:
             st.dataframe(pd.DataFrame([{

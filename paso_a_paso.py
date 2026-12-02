@@ -34,7 +34,7 @@ def pasos(r: Dict) -> List[Dict]:
         "concreto se diseña con cargas mayoradas (resistencia última). Cada verificación se hace "
         "para todas las combinaciones y se toma la más desfavorable.",
         [], [],
-        f"Columna {col.c_L} × {col.c_B} m ({geo['tipo']}), f'c = {fc:g} MPa, fy = {fy:g} MPa, "
+        f"Columna {col.c_L} × {col.c_B} m ({r["tipo_ub"]}), f'c = {fc:g} MPa, fy = {fy:g} MPa, "
         f"σadm = {en.sigma_adm:g} kPa, factor de peso = {en.factor_peso:g}.")
 
     # ------------------------------------------------------------------ 1. B y L (solo diseño)
@@ -79,7 +79,7 @@ def pasos(r: Dict) -> List[Dict]:
     exc_txt = ("Como la columna está desplazada del centroide una distancia e_c (al ras del lindero), su "
                "carga produce un momento adicional P·e_c y se usa M_total = |M| + P·e_c. Si una viga de "
                "amarre absorbe ese momento, se desactiva esta opción. " if r["exc_on"] else "")
-    tipo = r["geo"]["tipo"]
+    tipo = r["tipo_ub"]
     titulo_serv = {"medianera": "Presiones de servicio, medianera (momento en una dirección)",
                    "de borde": "Presiones de servicio, de borde (M + P·e de la columna)",
                    "esquinera": "Presiones de servicio, esquinera (dirección L)"}[tipo]
@@ -224,7 +224,7 @@ def pasos(r: Dict) -> List[Dict]:
     b1, b2, bo = pz["b1"], pz["b2"], pz["bo"]
     add("Cortante bidireccional (punzonamiento)",
         "El perímetro crítico bo está a d/2 de la cara de la columna. Su forma depende de la ubicación: "
-        f"esta columna es {geo['tipo']} y por eso αs = {pz['alfa_s']} (40 medianera, 30 de borde, 20 esquinera). "
+        f"la ubicación es {r['tipo_ub']} y su perímetro crítico es de tipo {geo['tipo']} (según cuántos lados corta el borde de la zapata), por eso αs = {pz['alfa_s']} (40 medianera, 30 de borde, 20 esquinera). "
         "La resistencia φVc es el MENOR de las tres expresiones, con φ = 0.75. La fuerza que se compara "
         "es Vu = Pu − FR, donde FR es la reacción del suelo dentro del área Ao encerrada por bo "
         "(esa parte de la carga baja directo y no punzona). Se evalúa la combinación con mayor Vu "

@@ -413,6 +413,8 @@ def calcular(en: Entrada) -> Dict:
         col = replace(col, desp_L=dL_, desp_B=dB_)
         en = replace(en, col=col)
 
+    ubic = 2 if ((col.ras_L and col.ras_B) or (col.desp_L > 0 and col.desp_B > 0)) else \
+        (1 if (col.ras_L or col.ras_B or col.desp_L > 0 or col.desp_B > 0) else 0)   # ubicación declarada
     serv_c, serv, biax, ok_serv, ok_biax = _serv(B, L)
     hay_biax = bool(biax)
     exc_on = bool(en.exc_columna and (col.desp_L > 0 or col.desp_B > 0))
@@ -465,8 +467,8 @@ def calcular(en: Entrada) -> Dict:
         if not a["recto"] and a["gancho_ok"]:
             notas.append(f"Barras // {nom}: no desarrollan rectas; con gancho estándar "
                          f"(Ldh={a['ldh']} cm) sí cabe.")
-    if geo["tipo"] != TIPO[0]:
-        notas.append(f"Columna {geo['tipo']}: no incluye transferencia de momento (γv·Mu) "
+    if ubic != 0:
+        notas.append(f"Columna {TIPO[ubic]}: no incluye transferencia de momento (γv·Mu) "
                      "ni equilibrio de la excentricidad de la columna (viga de amarre); revisar aparte.")
     if any(x["parcial"] for x in dem):
         notas.append("Hay combinaciones últimas con contacto parcial (e > L/6).")
@@ -476,7 +478,7 @@ def calcular(en: Entrada) -> Dict:
 
     cumple = (ok_serv and ok_biax and ok_cort and fl_L["ok"] and fl_B["ok"] and ok_anc
               and an_col["ok"] and apl["ok"] and ok_d)
-    return dict(en=en, B=B, L=L, h=h, d=d, r_p=r_p, serv=serv, serv_c=serv_c, ult_c=ult_c, exc_on=exc_on, ok_serv=ok_serv, biax=biax, ok_biax=ok_biax, hay_biax=hay_biax, dem=dem,
+    return dict(ubic=ubic, tipo_ub=TIPO[ubic], en=en, B=B, L=L, h=h, d=d, r_p=r_p, serv=serv, serv_c=serv_c, ult_c=ult_c, exc_on=exc_on, ok_serv=ok_serv, biax=biax, ok_biax=ok_biax, hay_biax=hay_biax, dem=dem,
                 env=env, pz=pz, geo=geo, ok_cort=ok_cort, fl_L=fl_L, fl_B=fl_B,
                 an_L=an_L, an_B=an_B, an_col=an_col, apl=apl, ok_d=ok_d, ok_anc=ok_anc,
                 notas=notas, cumple=cumple)
@@ -498,7 +500,7 @@ def memoria(r: Dict, titulo: str = "ZAPATA") -> str:
     w(f" MEMORIA DE CÁLCULO — {titulo}  (NSR-10, Título C)")
     w("=" * 78)
     w(f"f'c={en.mat.fc} MPa  fy={en.mat.fy} MPa  Columna {en.col.c_L}x{en.col.c_B} m "
-      f"-> {geo['tipo']} (αs={geo['alfa_s']})")
+      f"-> {r['tipo_ub']} (perímetro crítico de punzonamiento tipo {geo['tipo']}, αs={geo['alfa_s']})")
     w(f"Zapata B={B:.2f} m  L={L:.2f} m  h={h:.2f} m  r'={r['r_p']:.3f} m  d={d:.3f} m"
       f"   [{_ck(r['ok_d'])}: d >= 150 mm, C.15.7]")
     for n in r["notas"]:
@@ -507,7 +509,7 @@ def memoria(r: Dict, titulo: str = "ZAPATA") -> str:
         w(f" * Presiones con M total = |M| + P·e_c (e_c = {en.col.desp_L:.3f} m en L"
           + (f", {en.col.desp_B:.3f} m en B" if en.col.desp_B > 0 else "") + "); sin viga de amarre")
 
-    esq = geo["tipo"] == "esquinera"
+    esq = r["ubic"] == 2
     if not esq:
         w("\n1. PRESIONES DE SERVICIO (P* = %.2f P)   σadm = %.1f kPa" % (en.factor_peso, en.sigma_adm))
         w(f"{'Comb':<6}{'P*':>9}{'e':>8}{'L/6':>7}{'σmax':>9}{'σmin':>9}   e<=L/6   σmax<=σadm")
