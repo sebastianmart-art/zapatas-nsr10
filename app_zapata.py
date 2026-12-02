@@ -23,19 +23,21 @@ EJEMPLOS = {
         ult=[("1", 448.9, 27.45), ("2", 400.8, 25.15), ("3", 457.9, 118.8), ("4", 303.6, 109.2)],
         B=2.25, L=2.25, h=0.45, rp=0.10, bL=4, nL=15, bB=4, nB=15),
     "Ejercicio 2 · de borde (columna al ras de un lindero)": dict(
-        modo=1, fc=21.0, fy=420.0, sadm=1000.0, c_L=0.4, c_B=0.4, ubic=1, barra_col=5, fpeso=1.0,
-        serv=[("Q", 600.0, 0.0)], ult=[("Qu", 840.0, 0.0)],
-        B=2.50, L=2.00, h=0.45, rp=0.11, bL=5, nL=11, bB=5, nB=9, amarre=False,
-        nota="Zapata de borde del PDF (Das §3.9): Q = 600 kN, e = 0.80 m, σmax = 800 kPa. "
-             "Supuestos míos (el PDF no los da): f'c 21 MPa, fy 420 MPa, σadm 1000 kPa, Pu = 1.4Q = 840 kN, "
-             "h y acero obtenidos por el programa."),
+        modo=1, fc=21.0, fy=420.0, sadm=231.5, c_L=0.40, c_B=0.30, ubic=1, barra_col=5, fpeso=1.0,
+        serv=[("Q", 457.8, 0.0)], ult=[("Qu", 686.7, 0.0)],
+        B=6.60, L=0.60, h=0.80, rp=0.09, bL=6, nL=34, bB=8, nB=4, amarre=False,
+        nota="Ejemplo 1.6 de Rochel Awad (Hormigón Reforzado): columna 30×40 cm, Pu = 70 tn = 686.7 kN, "
+             "σadm = 23.6 tn/m² = 231.5 kPa, Pu/1.5 = 457.8 kN de servicio. Dimensiones del libro: B = 6.60 m, "
+             "L = 0.60 m (e = L/6), h = 0.80 m; 4 #8 en B y 34 #6 en L. El libro usa φ = 0.85 en cortante "
+             "(norma anterior); con NSR-10 (φ = 0.75) el cortante queda justo por encima: ver Base normativa."),
     "Ejercicio 3 · esquinera (columna al ras de dos linderos)": dict(
-        modo=1, fc=21.0, fy=420.0, sadm=250.0, c_L=0.4, c_B=0.4, ubic=2, barra_col=5, fpeso=1.0,
-        serv=[("Q", 900.0, 225.0, 180.0)], ult=[("Qu", 1260.0, 315.0)],
-        B=3.00, L=3.00, h=0.80, rp=0.11, bL=6, nL=16, bB=6, nB=20, amarre=True,
-        nota="Zapata esquinera del PDF (Das §3.9): Q = 900 kN, eB = 0.20 m, eL = 0.25 m "
-             "(M = 225 kN·m en L, Mb = 180 kN·m en B), σmax = 190 kPa. Supuestos míos: f'c 21 MPa, fy 420 MPa, "
-             "σadm 250 kPa, Pu = 1.4Q = 1260 kN, Mu = 315 kN·m, h y acero obtenidos por el programa."),
+        modo=1, fc=21.0, fy=420.0, sadm=220.0, c_L=0.40, c_B=0.40, ubic=2, barra_col=5, fpeso=1.0,
+        serv=[("Q", 550.0, 0.0)], ult=[("Qu", 740.0, 0.0)],
+        B=2.10, L=2.10, h=0.60, rp=0.09, bL=5, nL=14, bB=5, nB=14, amarre=True,
+        nota="Zapata esquinera de referencia (PDF «Diseño de Zapata Aislada Esquinera»): PD = 350 kN, "
+             "PL = 200 kN, Pu = 1.2D + 1.6L = 740 kN, σadm = 220 kPa. Zapata del PDF: 2.10×2.10×0.60 m con "
+             "14 #5 en cada sentido, con vigas de amarre que absorben los momentos (presión uniforme). "
+             "Para que el programa busque la zapata mínima, cambia el modo a «Diseñar» (da 1.60×1.60×0.55 m)."),
 }
 UBICACIONES = ["Medianera (columna al centro de la zapata)", "De borde (al ras de un lindero)",
                "Esquinera (al ras de dos linderos)"]
